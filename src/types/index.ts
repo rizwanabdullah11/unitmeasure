@@ -15,12 +15,15 @@ export interface Unit {
 }
 
 export interface ConversionResult {
+  id: string;
   fromValue: number;
   toValue: number;
   fromUnit: string;
   toUnit: string;
+  fromUnitSymbol: string;
+  toUnitSymbol: string;
   category: ConversionCategory;
-  timestamp: Date;
+  timestamp: string;
 }
 
 export interface CategoryInfo {

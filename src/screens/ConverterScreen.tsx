@@ -6,10 +6,26 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
-  SafeAreaView,
+  Alert,
+  Keyboard,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { categories, getUnitsByCategory, convert } from '../data/units';
-import { ConversionCategory, Unit } from '../types';
+import { ConversionCategory, Unit, ConversionResult } from '../types';
+
+const HISTORY_KEY = 'conversion_history';
+
+const saveToHistory = async (conversion: ConversionResult): Promise<void> => {
+  try {
+    const data = await AsyncStorage.getItem(HISTORY_KEY);
+    const history: ConversionResult[] = data ? JSON.parse(data) : [];
+    const updated = [conversion, ...history].slice(0, 50);
+    await AsyncStorage.setItem(HISTORY_KEY, JSON.stringify(updated));
+  } catch (error) {
+    console.error('Error saving:', error);
+  }
+};
 
 interface Props {
   category: ConversionCategory;
@@ -150,6 +166,35 @@ export const ConverterScreen: React.FC<Props> = ({ category, onBack }) => {
             {inputValue || '0'} {fromUnit.symbol} = {result || '0'} {toUnit.symbol}
           </Text>
         </View>
+
+        {/* Save Button */}
+        <TouchableOpacity
+          style={styles.saveButton}
+          activeOpacity={0.7}
+          onPress={() => {
+            Keyboard.dismiss();
+            const value = parseFloat(inputValue);
+            if (!isNaN(value) && result) {
+              saveToHistory({
+                id: Date.now().toString(),
+                fromValue: value,
+                toValue: parseFloat(result),
+                fromUnit: fromUnit.name,
+                toUnit: toUnit.name,
+                fromUnitSymbol: fromUnit.symbol,
+                toUnitSymbol: toUnit.symbol,
+                category,
+                timestamp: new Date().toISOString(),
+              }).then(() => {
+                Alert.alert('Saved!', 'Conversion saved to history');
+              });
+            } else {
+              Alert.alert('Error', 'Please enter a valid number');
+            }
+          }}
+        >
+          <Text style={styles.saveText}>💾 Save to History</Text>
+        </TouchableOpacity>
       </ScrollView>
 
       {/* Unit Pickers */}
@@ -158,3 +203,194 @@ export const ConverterScreen: React.FC<Props> = ({ category, onBack }) => {
     </SafeAreaView>
   );
 };
+
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#1a1a2e',
+  },
+  header: {
+    padding: 20,
+    paddingTop: 50,
+    borderBottomLeftRadius: 30,
+    borderBottomRightRadius: 30,
+    alignItems: 'center',
+  },
+  backButton: {
+    position: 'absolute',
+    left: 20,
+    top: 50,
+  },
+  backText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  headerIcon: {
+    fontSize: 48,
+    marginBottom: 8,
+  },
+  headerTitle: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#fff',
+  },
+  content: {
+    flex: 1,
+    padding: 20,
+  },
+  section: {
+    backgroundColor: '#16213e',
+    borderRadius: 16,
+    padding: 20,
+    marginBottom: 16,
+  },
+  sectionLabel: {
+    fontSize: 14,
+    color: '#a0a0a0',
+    marginBottom: 12,
+  },
+  unitSelector: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: '#0f3460',
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 16,
+  },
+  unitText: {
+    fontSize: 18,
+    color: '#fff',
+    fontWeight: '500',
+  },
+  unitSymbol: {
+    fontSize: 16,
+    color: '#a0a0a0',
+  },
+  input: {
+    backgroundColor: '#0f3460',
+    padding: 16,
+    borderRadius: 12,
+    fontSize: 24,
+    color: '#fff',
+    textAlign: 'center',
+  },
+  swapButton: {
+    alignSelf: 'center',
+    backgroundColor: '#e94560',
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 25,
+    marginVertical: 8,
+  },
+  swapText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  resultContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#0f3460',
+    padding: 16,
+    borderRadius: 12,
+  },
+  resultText: {
+    fontSize: 28,
+    color: '#4CAF50',
+    fontWeight: 'bold',
+    marginRight: 8,
+  },
+  resultUnit: {
+    fontSize: 18,
+    color: '#a0a0a0',
+  },
+  formulaContainer: {
+    backgroundColor: '#16213e',
+    borderRadius: 16,
+    padding: 20,
+    alignItems: 'center',
+  },
+  formulaTitle: {
+    fontSize: 14,
+    color: '#a0a0a0',
+    marginBottom: 8,
+  },
+  formulaText: {
+    fontSize: 18,
+    color: '#fff',
+    fontWeight: '500',
+  },
+  pickerOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0,0,0,0.7)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  pickerContainer: {
+    backgroundColor: '#16213e',
+    borderRadius: 20,
+    padding: 20,
+    width: '85%',
+    maxHeight: '70%',
+  },
+  pickerTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#fff',
+    textAlign: 'center',
+    marginBottom: 16,
+  },
+  pickerScroll: {
+    maxHeight: 300,
+  },
+  pickerItem: {
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 8,
+    backgroundColor: '#0f3460',
+  },
+  pickerItemSelected: {
+    backgroundColor: '#e94560',
+  },
+  pickerItemText: {
+    fontSize: 16,
+    color: '#fff',
+    textAlign: 'center',
+  },
+  pickerItemTextSelected: {
+    fontWeight: 'bold',
+  },
+  pickerClose: {
+    marginTop: 16,
+    padding: 16,
+    backgroundColor: '#e94560',
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  pickerCloseText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  saveButton: {
+    backgroundColor: '#4CAF50',
+    padding: 16,
+    borderRadius: 12,
+    alignItems: 'center',
+    marginTop: 8,
+    marginBottom: 20,
+  },
+  saveText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+});

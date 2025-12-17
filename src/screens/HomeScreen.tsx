@@ -5,22 +5,28 @@ import {
   StyleSheet,
   TouchableOpacity,
   ScrollView,
-  SafeAreaView,
   StatusBar,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { categories } from '../data/units';
 import { ConversionCategory } from '../types';
 
 interface Props {
   onSelectCategory: (category: ConversionCategory) => void;
+  onOpenHistory: () => void;
 }
 
-export const HomeScreen: React.FC<Props> = ({ onSelectCategory }) => {
+export const HomeScreen: React.FC<Props> = ({ onSelectCategory, onOpenHistory }) => {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor="#1a1a2e" />
       <View style={styles.header}>
-        <Text style={styles.title}>Unit Converter</Text>
+        <View style={styles.headerTop}>
+          <Text style={styles.title}>Unit Converter</Text>
+          <TouchableOpacity onPress={onOpenHistory} style={styles.historyBtn}>
+            <Text style={styles.historyIcon}>📋</Text>
+          </TouchableOpacity>
+        </View>
         <Text style={styles.subtitle}>Select a category to convert</Text>
       </View>
       
@@ -54,11 +60,24 @@ const styles = StyleSheet.create({
     padding: 24,
     paddingTop: 40,
   },
+  headerTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
   title: {
     fontSize: 32,
     fontWeight: 'bold',
     color: '#ffffff',
     marginBottom: 8,
+  },
+  historyBtn: {
+    padding: 8,
+    backgroundColor: '#16213e',
+    borderRadius: 12,
+  },
+  historyIcon: {
+    fontSize: 24,
   },
   subtitle: {
     fontSize: 16,
